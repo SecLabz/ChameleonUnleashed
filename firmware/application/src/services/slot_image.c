@@ -1,5 +1,6 @@
 #include "slot_image.h"
 #include "iso15693/session.h"
+#include "picopass/picopass.h"
 #include "lf_tag_em.h"
 #include "nfc_mf1.h"
 #include "nfc_mf0_ntag.h"
@@ -36,6 +37,13 @@ bool slot_image_shape(tag_specific_type_t type, slot_image_shape_t *shape) {
         shape->native_bytes = NFCV_IMAGE_SIZE(type == TAG_TYPE_SLIX_L ? NFCV_SLIX_L_BLOCKS : NFCV_SLIX_BLOCKS);
         return true;
     }
+    if (type == TAG_TYPE_PICOPASS) {
+        shape->sense = TAG_SENSE_HF;
+        shape->unit_bytes = PICOPASS_BLOCK_SIZE;
+        shape->memory_bytes = PICOPASS_IMAGE_SIZE;
+        shape->native_bytes = PICOPASS_IMAGE_SIZE;
+        return true;
+    }
     int pages = nfc_tag_mf0_ntag_get_nr_pages_by_tag_type(type);
     if (pages > 0) {
         int size = nfc_tag_mf0_ntag_image_size(type);
@@ -57,6 +65,9 @@ bool slot_image_shape(tag_specific_type_t type, slot_image_shape_t *shape) {
     case TAG_TYPE_VIKING: size = LF_VIKING_TAG_ID_SIZE; break;
     case TAG_TYPE_JABLOTRON: size = LF_JABLOTRON_TAG_ID_SIZE; break;
     case TAG_TYPE_IDTECK: size = LF_IDTECK_TAG_ID_SIZE; break;
+    case TAG_TYPE_PARADOX: size = LF_PARADOX_TAG_ID_SIZE; break;
+    case TAG_TYPE_FARPOINTE_PYRAMID: size = LF_PYRAMID_TAG_ID_SIZE; break;
+    case TAG_TYPE_INDALA: size = LF_INDALA_TAG_ID_SIZE; break;
     default: return false;
     }
     shape->sense = TAG_SENSE_LF;
@@ -96,6 +107,13 @@ bool slot_image_encode(tag_specific_type_t type, const uint8_t *native, size_t n
         wire[0] = 2; write16(wire + 1, type); write16(wire + 3, shape.native_bytes);
         memcpy(wire + 5, native, shape.native_bytes);
         *size = shape.native_bytes + 5;
+        return true;
+    }
+    if (type == TAG_TYPE_PICOPASS) {
+        if (capacity < PICOPASS_IMAGE_SIZE + 5u) return false;
+        wire[0] = 2; write16(wire + 1, type); write16(wire + 3, PICOPASS_IMAGE_SIZE);
+        memcpy(wire + 5, native, PICOPASS_IMAGE_SIZE);
+        *size = PICOPASS_IMAGE_SIZE + 5u;
         return true;
     }
     const nfc_tag_14a_coll_res_entity_t *identity = shape.sense == TAG_SENSE_HF ? (const void *)native : NULL;
@@ -161,8 +179,14 @@ bool slot_image_decode(const uint8_t *wire, size_t size, uint8_t *native,
         memcpy(native, wire + 5, shape->native_bytes);
         return true;
     }
+    if (size >= 5 && wire[0] == 2 && read16(wire + 1) == TAG_TYPE_PICOPASS) {
+        if (!slot_image_shape(TAG_TYPE_PICOPASS, shape) || capacity < PICOPASS_IMAGE_SIZE ||
+                size != PICOPASS_IMAGE_SIZE + 5u || read16(wire + 3) != PICOPASS_IMAGE_SIZE) return false;
+        memcpy(native, wire + 5, PICOPASS_IMAGE_SIZE);
+        return true;
+    }
     if (size < 9 || wire[0] != 1 || !slot_image_shape(read16(wire + 1), shape) ||
-        (shape->type == TAG_TYPE_DESFIRE || shape->type == TAG_TYPE_ST25TB512_AT || shape->type == TAG_TYPE_SLIX_L || shape->type == TAG_TYPE_SLIX) || shape->native_bytes > capacity || wire[3] != shape->unit_bytes ||
+        (shape->type == TAG_TYPE_DESFIRE || shape->type == TAG_TYPE_ST25TB512_AT || shape->type == TAG_TYPE_SLIX_L || shape->type == TAG_TYPE_SLIX || shape->type == TAG_TYPE_PICOPASS) || shape->native_bytes > capacity || wire[3] != shape->unit_bytes ||
         read16(wire + 4) != shape->memory_bytes || wire[8] != shape->option_bytes) return false;
     unsigned uid_size = wire[6], ats_size = wire[7];
     if (shape->sense == TAG_SENSE_HF ? (uid_size != 4 && uid_size != 7 && uid_size != 10) : (uid_size || ats_size)) return false;

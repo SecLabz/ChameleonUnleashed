@@ -26,6 +26,9 @@ typedef struct {
     (directory / 'nordic_common.h').write_text('#define IS_SET(v,b) (((v) >> (b)) & 1u)\n#define ARRAY_SIZE(a) (sizeof(a)/sizeof((a)[0]))\n#define SET_BIT(v,b) ((v) |= 1u << (b))\n')
     for name in ['nrf_log.h', 'nrf_log_ctrl.h', 'nrf_log_default_backends.h']:
         (directory / name).write_text('#define NRF_LOG_MODULE_REGISTER()\n')
+    (directory / 'lf_shared_pwm.c').write_text(
+        '#include "nrf_pwm.h"\nnrf_pwm_values_wave_form_t lf_shared_pwm_seq_vals[1024];\n'
+    )
 
 
 class Demod(ctypes.Structure):
@@ -196,6 +199,7 @@ class LfProtocols(unittest.TestCase):
             subprocess.run(['cc', '-std=c11', '-O2', '-shared', '-fPIC',
                             '-I', str(directory), '-I', str(LF), '-I', str(LF / 'utils'),
                             '-I', str(LF.parent), '-I', str(LF.parent.parent),
+                            str(directory / 'lf_shared_pwm.c'),
                             str(LF / 'protocols/ioprox.c'), str(LF / 'utils/fskdemod.c'),
                             '-lm', '-o', str(library)], check=True)
             codec = ctypes.CDLL(str(library))
@@ -246,8 +250,8 @@ void bsp_return_timer(autotimer *timer);
             host_stubs(directory)
             reader = ROOT / 'firmware/application/src/rfid/reader/lf'
             binary = directory / 't55xx'
-            sources = [ROOT / 'resource/tools/tests/t55xx_program.c', reader / 'lf_t55xx.c',
-                       LF.parent.parent / 'hex_utils.c', LF.parent.parent / 'parity.c']
+            sources = [directory / 'lf_shared_pwm.c', ROOT / 'resource/tools/tests/t55xx_program.c',
+                       reader / 'lf_t55xx.c', LF.parent.parent / 'hex_utils.c', LF.parent.parent / 'parity.c']
             sources += [LF / ('protocols/' + name + '.c') for name in
                         ['em410x', 'hidprox', 'wiegand', 'ioprox', 'pac', 'viking', 'jablotron', 'idteck']]
             sources += list((LF / 'utils').glob('*.c'))

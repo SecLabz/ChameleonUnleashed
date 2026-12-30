@@ -12,4 +12,8 @@ void nfc_tag_15_poll(void);
 bool nfc_tag_15_active(void);
 uint16_t nfc_tag_15_image_command(bool write, uint16_t length, const uint8_t *data,
                                   uint8_t *output, uint16_t *output_length);
+uint16_t nfc_tag_picopass_image_command(bool write, uint16_t length, const uint8_t *data,
+                                        uint8_t *output, uint16_t *output_length);
+uint16_t nfc_tag_picopass_macs_command(uint16_t length, const uint8_t *data,
+                                       uint8_t *output, uint16_t *output_length);
 #endif

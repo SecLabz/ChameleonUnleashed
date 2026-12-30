@@ -35,8 +35,9 @@ the credit for the foundation this fork stands on.
   recover over USB if the application will not start.
 - **A native Rust CLI.** An interactive console for reading cards, managing slots
   and updating firmware over USB.
-- **Experimental NFC-B and NFC-V reading and emulation.** Support for selected
-  tags, including ST25TB and SLIX/SLIX-L. Results may vary across tags, readers
+- **Experimental NFC-B, NFC-V, and PicoPass reading and emulation.** Support for selected
+  tags, including ST25TB, SLIX/SLIX-L, and PicoPass / HID iCLASS (2KS, no embedded keys;
+  [see docs/PICOPASS.md](docs/PICOPASS.md)). Results may vary across tags, readers
   and hardware.
 - **ST25TB tearoff.** Built-in tearoff tooling for experimenting with ST25TB counters.
 - **Real-time NFC-A and NFC-V sniffing.** Stream traffic over USB to the Rust CLI,

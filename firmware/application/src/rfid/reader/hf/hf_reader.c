@@ -1,4 +1,5 @@
 #include "hf_reader.h"
+#include "picopass_reader.h"
 #include "st25tb_reader.h"
 #include "hf_radio.h"
 #include "st25tb_tearoff.h"
@@ -38,7 +39,10 @@ bool hf_reader_supports(uint16_t command) {
     case DATA_CMD_SLIX_PRIVACY_SCAN:
     case DATA_CMD_HF15_WRITE_BLOCK:
     case DATA_CMD_HF15_RAW:
-    case DATA_CMD_HF15_SECURITY: return true;
+    case DATA_CMD_HF15_SECURITY:
+    case DATA_CMD_PICOPASS_SCAN:
+    case DATA_CMD_PICOPASS_DUMP:
+    case DATA_CMD_PICOPASS_RAW: return true;
     default: return false;
     }
 }
@@ -56,6 +60,8 @@ uint16_t hf_reader_command(uint16_t command, uint16_t length, const uint8_t *dat
         expected = 17;
         break;
     case DATA_CMD_HF15_RAW:
+    case DATA_CMD_PICOPASS_DUMP:
+    case DATA_CMD_PICOPASS_RAW:
         expected = length;
         break;
     case DATA_CMD_HF15_GET_SYSTEM_INFO: expected = HF_READER_UID_BYTES; break;
@@ -102,7 +108,9 @@ uint16_t hf_reader_command(uint16_t command, uint16_t length, const uint8_t *dat
     bool vicinity = command == DATA_CMD_HF15_INVENTORY ||
         command == DATA_CMD_HF15_GET_SYSTEM_INFO || command == DATA_CMD_HF15_READ_BLOCK ||
         command == DATA_CMD_HF15_DUMP || command == DATA_CMD_HF15_SECURITY ||
-        command == DATA_CMD_SLIX_PRIVACY_SCAN || command == DATA_CMD_HF15_WRITE_BLOCK || command == DATA_CMD_HF15_RAW;
+        command == DATA_CMD_SLIX_PRIVACY_SCAN || command == DATA_CMD_HF15_WRITE_BLOCK ||
+        command == DATA_CMD_HF15_RAW || command == DATA_CMD_PICOPASS_SCAN ||
+        command == DATA_CMD_PICOPASS_DUMP || command == DATA_CMD_PICOPASS_RAW;
     hf_radio_depth(false);
     uint16_t status = STATUS_HF_ERR_STAT;
     bool st25tb_read = command == DATA_CMD_ST25TB_INFO ||
@@ -118,7 +126,10 @@ uint16_t hf_reader_command(uint16_t command, uint16_t length, const uint8_t *dat
                 status = nfcv_unlock_privacy(command == DATA_CMD_SLIX_PRIVACY_SCAN ? data : data + expected);
             }
             if (status == STATUS_HF_TAG_OK) {
-                if (command == DATA_CMD_HF15_WRITE_BLOCK) {
+                if (command == DATA_CMD_PICOPASS_SCAN || command == DATA_CMD_PICOPASS_DUMP ||
+                        command == DATA_CMD_PICOPASS_RAW) {
+                    status = picopass_reader_command(command, length, data, output, capacity, size);
+                } else if (command == DATA_CMD_HF15_WRITE_BLOCK) {
                     status = nfcv_write_block(data, output, size);
                 } else if (command == DATA_CMD_HF15_RAW) {
                     status = nfcv_raw(length, data, output, size, &raw_complete);

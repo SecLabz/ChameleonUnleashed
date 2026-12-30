@@ -96,6 +96,13 @@ bool hf_radio_tearoff_write(const uint8_t frame[ST25TB_WRITE_FRAME_BYTES], uint3
     (void)frame; (void)delay; (void)cycles; assert(false); return false;
 }
 
+uint16_t picopass_reader_command(uint16_t command, uint16_t length, const uint8_t *data,
+        uint8_t *output, size_t capacity, uint16_t *size) {
+    (void)command; (void)length; (void)data; (void)output; (void)capacity; (void)size;
+    assert(false);
+    return STATUS_HF_ERR_STAT;
+}
+
 uint16_t hf_radio_exchange(const uint8_t *data, size_t length,
         size_t expected, uint8_t *out, size_t capacity, size_t *received) {
     assert(capacity >= 24);

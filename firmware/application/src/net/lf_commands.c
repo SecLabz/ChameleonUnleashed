@@ -50,6 +50,18 @@ uint16_t web_lf_command(uint16_t command, uint16_t size, const uint8_t *data,
         found = jablotron_read(output, LF_SCAN_TIMEOUT_MS);
         bytes = LF_JABLOTRON_TAG_ID_SIZE;
         break;
+    case DATA_CMD_PARADOX_SCAN:
+        found = paradox_read(output, LF_SCAN_TIMEOUT_MS);
+        bytes = LF_PARADOX_TAG_ID_SIZE;
+        break;
+    case DATA_CMD_PYRAMID_SCAN:
+        found = pyramid_read(output, LF_SCAN_TIMEOUT_MS);
+        bytes = LF_PYRAMID_TAG_ID_SIZE;
+        break;
+    case DATA_CMD_INDALA_SCAN:
+        found = indala_read(output, LF_SCAN_TIMEOUT_MS);
+        bytes = LF_INDALA_TAG_ID_SIZE;
+        break;
     default:
         return STATUS_PAR_ERR;
     }

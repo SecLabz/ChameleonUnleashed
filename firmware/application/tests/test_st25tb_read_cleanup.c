@@ -120,6 +120,13 @@ uint16_t nfcv_reader_command(uint16_t command, const uint8_t *data,
     return STATUS_HF_ERR_STAT;
 }
 
+uint16_t picopass_reader_command(uint16_t command, uint16_t length, const uint8_t *data,
+        uint8_t *output, size_t capacity, uint16_t *size) {
+    (void)command; (void)length; (void)data; (void)output; (void)capacity; (void)size;
+    assert(false);
+    return STATUS_HF_ERR_STAT;
+}
+
 static uint16_t read_block(uint8_t block, uint16_t length) {
     uint8_t request[9] = {0}, output[HF_READER_OUTPUT_BYTES];
     request[8] = block;

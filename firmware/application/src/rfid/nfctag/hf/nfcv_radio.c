@@ -9,12 +9,15 @@
 #include "nrfx_nfct.h"
 #include "rf_timeslot.h"
 #include "iso15693/session.h"
+#include "picopass/picopass.h"
 #include "usb_main.h"
 #include <string.h>
 #include "iso15693/timing.h"
 #include "iso15693/ppm.h"
 #include "iso15693/waveform.h"
 static bool enabled;
+static bool picopass_mode;
+static bool tx_sof_only;
 static uint32_t window_end;
 extern volatile bool g_is_ble_connected;
 static uint32_t last_field_cycles, sense_started_cycles;
@@ -46,7 +49,7 @@ static void activate(void) {
    uses an integer number of cycles, so no final half-cycle gets cut short. */
 NFCV_RAM_FUNCTION static void transmit_waveform(unsigned rate) {
     uint32_t next = tx_deadline_cycles, phase = tx_fraction;
-    unsigned segments = tx_length * NFCV_WAVEFORM_SEGMENTS_PER_BYTE + NFCV_WAVEFORM_FRAMING_SEGMENTS;
+    unsigned segments = tx_sof_only ? 4u : (tx_length * NFCV_WAVEFORM_SEGMENTS_PER_BYTE + NFCV_WAVEFORM_FRAMING_SEGMENTS);
     for (unsigned s = 0; s < segments; s++) {
         uint8_t segment = nfcv_waveform_segment(tx_frame, tx_length, s, rate);
         unsigned count = (segment & NFCV_WAVEFORM_CYCLE_MASK) * 2u;
@@ -86,12 +89,23 @@ NFCV_RAM_FUNCTION static void transmit_waveform(unsigned rate) {
 }
 
 NFCV_RAM_FUNCTION static void send_response(void) {
-    if (!response.len || response.len > sizeof(tx_frame) - ISO15693_CRC_SIZE)
-        return;
-    memcpy(tx_frame, response.bytes, response.len);
-    iso15693_append_crc(tx_frame, response.len);
-    tx_length = response.len + ISO15693_CRC_SIZE;
-    unsigned rate = nfcv_session_high_rate() ? 1u : NFCV_TX_LOW_RATE_MULTIPLIER;
+    if (!tx_sof_only) {
+        if (picopass_mode) {
+            if (!response.len || response.len > sizeof(tx_frame))
+                return;
+            memcpy(tx_frame, response.bytes, response.len);
+            tx_length = response.len;
+        } else {
+            if (!response.len || response.len > sizeof(tx_frame) - ISO15693_CRC_SIZE)
+                return;
+            memcpy(tx_frame, response.bytes, response.len);
+            iso15693_append_crc(tx_frame, response.len);
+            tx_length = response.len + ISO15693_CRC_SIZE;
+        }
+    } else {
+        tx_length = 0;
+    }
+    unsigned rate = (picopass_mode || nfcv_session_high_rate()) ? 1u : NFCV_TX_LOW_RATE_MULTIPLIER;
     unsigned tx_us = (tx_length * 8u * 32u + 256u) * rate * 10000u / 8475u;
     if ((int32_t)(window_end - DWT->CYCCNT) < (int32_t)((tx_us + NFCV_TX_WINDOW_GUARD_US) * NFCV_CPU_CYCLES_PER_US))
         return;
@@ -184,13 +198,14 @@ NFCV_RAM_FUNCTION static bool receive_frame_or_slot(void) {
                         sof_reference_cycles = now_cycles - expected_pulse_cycles;
                 } else if (tick_error_cycles <= NFCV_RX_TICK_TOLERANCE_CYCLES &&
                            symbol_index == decoded_symbol_count + 1u && pulse_position == NFCV_PPM_EOF_POSITION &&
-                           decoded_symbol_count >= NFCV_PPM_MIN_FRAME_SYMBOLS(coding_1_of_256) &&
+                           decoded_symbol_count >= (picopass_mode ? (coding_1_of_256 ? 1u : NFCV_PPM_1_OF_4_SYMBOLS_PER_BYTE)
+                                                                  : NFCV_PPM_MIN_FRAME_SYMBOLS(coding_1_of_256)) &&
                            (coding_1_of_256 || !(decoded_symbol_count % NFCV_PPM_1_OF_4_SYMBOLS_PER_BYTE))) {
-                    /* Complete bytes and CRC are required before command dispatch. */
+                    /* Complete bytes and CRC (ISO15693 only) before command dispatch. */
                     frame.byte_count = NFCV_PPM_FRAME_BYTES(decoded_symbol_count, coding_1_of_256);
-                    frame.crc_ok = iso15693_check_crc(frame.bytes, frame.byte_count);
-                    frame.high_data_rate = (frame.bytes[0] & ISO15693_REQ_HIGH_RATE) != 0;
-                    frame.single_subcarrier = (frame.bytes[0] & ISO15693_REQ_DUAL_SUBCARRIER) == 0;
+                    frame.crc_ok = picopass_mode ? true : iso15693_check_crc(frame.bytes, frame.byte_count);
+                    frame.high_data_rate = picopass_mode ? true : ((frame.bytes[0] & ISO15693_REQ_HIGH_RATE) != 0);
+                    frame.single_subcarrier = picopass_mode ? true : ((frame.bytes[0] & ISO15693_REQ_DUAL_SUBCARRIER) == 0);
                     observed_eof_cycles = now_cycles;
                     return frame.crc_ok;
                 } else {
@@ -202,7 +217,7 @@ NFCV_RAM_FUNCTION static bool receive_frame_or_slot(void) {
         }
         /* A single EOF-only pulse advances a pending 16-slot Inventory. Wait
            beyond both SOF gaps so a new command never masquerades as a slot. */
-        if (!sof_acquired && last_lock_fall_cycles && nfcv_session_slot_pending() &&
+        if (!sof_acquired && last_lock_fall_cycles && !picopass_mode && nfcv_session_slot_pending() &&
             now_cycles - last_lock_fall_cycles > NFCV_RX_SLOT_ADVANCE_GUARD_CYCLES) {
             observed_eof_cycles = last_lock_fall_cycles;
             frame.byte_count = 0;
@@ -260,7 +275,8 @@ static void poll_window(void) {
     }
     if (!(NRF_NFCT->FIELDPRESENT & NFCT_FIELDPRESENT_FIELDPRESENT_Msk)) {
         if (now - last_field_cycles > NFCV_FIELD_LOSS_GUARD_CYCLES) {
-            nfcv_session_field_lost();
+            if (picopass_mode) picopass_session_field_lost();
+            else nfcv_session_field_lost();
             sense();
             last_field_cycles = now;
         }
@@ -271,7 +287,8 @@ static void poll_window(void) {
     while ((int32_t)(window_end - DWT->CYCCNT) > NFCV_WINDOW_WORK_GUARD_CYCLES) {
         if (!(NRF_NFCT->FIELDPRESENT & NFCT_FIELDPRESENT_FIELDPRESENT_Msk)) {
             if (DWT->CYCCNT - last_field_cycles > NFCV_FIELD_LOSS_GUARD_CYCLES) {
-                nfcv_session_field_lost();
+                if (picopass_mode) picopass_session_field_lost();
+                else nfcv_session_field_lost();
                 sense();
                 last_field_cycles = DWT->CYCCNT;
                 return;
@@ -282,8 +299,11 @@ static void poll_window(void) {
         __disable_irq();
         bool complete = receive_frame_or_slot();
         if (complete) {
-            bool reply = frame.byte_count ? nfcv_session_handle(&frame, &response)
-                                          : nfcv_session_next_slot(&response);
+            tx_sof_only = false;
+            bool reply = picopass_mode
+                             ? picopass_session_handle(&frame, &response, &tx_sof_only)
+                             : (frame.byte_count ? nfcv_session_handle(&frame, &response)
+                                                 : nfcv_session_next_slot(&response));
             if (reply)
                 send_response();
         }
@@ -332,4 +352,8 @@ void nfcv_radio_stop(void) {
 
 bool nfcv_radio_field_present(void) {
     return enabled && (NRF_NFCT->FIELDPRESENT & NFCT_FIELDPRESENT_FIELDPRESENT_Msk);
+}
+
+void nfcv_radio_set_picopass(bool mode) {
+    picopass_mode = mode;
 }

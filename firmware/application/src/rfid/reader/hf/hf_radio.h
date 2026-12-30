@@ -17,6 +17,9 @@ bool hf_radio_expired(void);
 /* Reply capacity is at least 24 bytes; NFC-B expected includes CRC bytes. */
 uint16_t hf_radio_exchange(const uint8_t *data, size_t length,
     size_t expected, uint8_t *reply, size_t capacity, size_t *received);
+/* Raw NFC-V 1-of-4 TX (no auto-CRC) + 423.75 kHz Manchester RX (no auto-CRC), e.g. PicoPass. */
+uint16_t hf_radio_exchange_raw(const uint8_t *data, size_t length, bool expect_sof_only,
+    uint8_t *reply, size_t capacity, size_t *received);
 /* ST25TB writes have no RF acknowledgement; keep the carrier on for EEPROM commit. */
 bool hf_radio_st25tb_write(const uint8_t frame[ST25TB_WRITE_FRAME_BYTES]);
 /* Private ST25TB operation: transmit the selected-tag write and reset in one slot. */

@@ -199,6 +199,14 @@ size_t nfcv_reader_decode_iq_checked(const uint8_t *data, size_t count, uint8_t 
     return 5;
 }
 
+size_t nfcv_reader_decode_iq_raw(const uint8_t *data, size_t count, bool expect_sof_only,
+        uint8_t *output, size_t capacity, unsigned *offset) {
+    (void)data; (void)count; (void)expect_sof_only;
+    (void)output; (void)capacity; (void)offset;
+    assert(false);
+    return 0;
+}
+
 static uint16_t exchange(size_t reply_size, unsigned capture_samples, uint32_t slot_us) {
     uint8_t output[24];
     size_t received = 123;

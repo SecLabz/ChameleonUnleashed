@@ -18,11 +18,12 @@
 #define LF_FSK2a_PWM_HI_FREQ_LOOP (8)
 #define LF_FSK2a_PWM_HI_FREQ_TOP_VALUE (8)
 
-static nrf_pwm_values_wave_form_t m_ioprox_pwm_seq_vals[IOPROX_RAW_SIZE * 6] = {};
+_Static_assert(IOPROX_RAW_SIZE * 6 <= LF_SHARED_PWM_SEQ_CAPACITY, "IOPROX PWM exceeds shared buffer");
+#define m_ioprox_pwm_seq_vals lf_shared_pwm_seq_vals
 
 nrf_pwm_sequence_t m_ioprox_pwm_seq = {
-    .values.p_wave_form = m_ioprox_pwm_seq_vals,
-    .length = NRF_PWM_VALUES_LENGTH(m_ioprox_pwm_seq_vals),
+    .values.p_wave_form = lf_shared_pwm_seq_vals,
+    .length = (IOPROX_RAW_SIZE * 6) * 4,
     .repeats = 0,
     .end_delay = 0,
 };

@@ -7,6 +7,9 @@
 #include "nrf_pwm.h"
 #include "tag_base_type.h"
 
+#define LF_SHARED_PWM_SEQ_CAPACITY 1024
+extern nrf_pwm_values_wave_form_t lf_shared_pwm_seq_vals[LF_SHARED_PWM_SEQ_CAPACITY];
+
 typedef void *(*codec_alloc)(void);
 typedef void (*codec_free)(void* codec);
 typedef uint8_t *(*codec_get_data)(void* codec);

@@ -128,6 +128,13 @@ uint16_t nfcv_reader_command(uint16_t command, const uint8_t *data,
     return STATUS_HF_ERR_STAT;
 }
 
+uint16_t picopass_reader_command(uint16_t command, uint16_t length, const uint8_t *data,
+        uint8_t *output, size_t capacity, uint16_t *size) {
+    (void)command; (void)length; (void)data; (void)output; (void)capacity; (void)size;
+    assert(false);
+    return STATUS_HF_ERR_STAT;
+}
+
 int main(void) {
     uint8_t request[ST25TB_TEAROFF_REQUEST_BYTES] = {
         ST25TB_TEAROFF_FORMAT, 0xd0, 2, 0x33, 1, 2, 3, 4, 5,

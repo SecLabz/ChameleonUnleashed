@@ -278,6 +278,37 @@ uint16_t hf_radio_exchange(const uint8_t *data, size_t length,
     return crc_error ? STATUS_HF_ERR_CRC : STATUS_HF_TAG_NO;
 }
 
+uint16_t hf_radio_exchange_raw(const uint8_t *data, size_t length, bool expect_sof_only,
+        uint8_t *reply, size_t capacity, size_t *received) {
+    *received = 0;
+    if (profile != RADIO_NFCV || !data || !length || length > NFCV_READER_MAX_FRAME ||
+            (!expect_sof_only && (!reply || capacity < NFCV_READER_MAX_FRAME))) {
+        return STATUS_PAR_ERR;
+    }
+    if (!rc522_raw_ready()) return STATUS_HF_ERR_STAT;
+    if (hf_radio_expired()) return STATUS_BUSY;
+    memcpy(tx_frame, data, length);
+    transfer.data = tx_frame;
+    transfer.length = length;
+    receive_window_t window = receive_window(0, false);
+    transfer.sample_count = expect_sof_only ? 2048u : window.samples;
+    transfer.hardware_tx = false;
+    transfer.live = true;
+    transfer.dma_cycles = NULL;
+    exchange_timeslot_failed = !rf_timeslot_run(window.slot_us, !g_is_ble_connected, false, exchange_window);
+    if (!exchange_timeslot_failed) {
+        rc522_raw_finish(false);
+        if (!rc522_raw_clock_ready()) rc522_raw_invalidate();
+    }
+    if (exchange_timeslot_failed || !rc522_raw_ready()) return STATUS_HF_ERR_STAT;
+    unsigned offset = 0;
+    size_t got = nfcv_reader_decode_iq_raw(transfer.samples + 1, transfer.sample_count,
+        expect_sof_only, reply, expect_sof_only ? 0 : capacity, &offset);
+    if (!got) return STATUS_HF_TAG_NO;
+    *received = expect_sof_only ? 0 : got;
+    return STATUS_HF_TAG_OK;
+}
+
 void hf_radio_depth(bool deeper) {
     rc522_raw_depth(deeper);
 }

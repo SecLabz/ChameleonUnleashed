@@ -29,6 +29,7 @@ static void *field(void) {
 }
 #define NRF_NFCT ((test_nfct_t *)field())
 static bool nfcv_session_slot_pending(void) { return false; }
+static bool picopass_mode = false;
 
 /* RECEIVER */
 

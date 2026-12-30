@@ -169,6 +169,9 @@ api_response_t api_execute(api_source_t source, api_operation_t operation,
     case DATA_CMD_HF15_DUMP:
     case DATA_CMD_SLIX_PRIVACY_SCAN:
     case DATA_CMD_HF15_SECURITY:
+    case DATA_CMD_PICOPASS_SCAN:
+    case DATA_CMD_PICOPASS_DUMP:
+    case DATA_CMD_PICOPASS_RAW:
     case DATA_CMD_MF1_DARKSIDE_STEP:
     case DATA_CMD_TYPE2_READ:
     case DATA_CMD_HF14A_SCAN:
@@ -193,7 +196,10 @@ api_response_t api_execute(api_source_t source, api_operation_t operation,
     case DATA_CMD_IOPROX_SCAN:
     case DATA_CMD_PAC_SCAN:
     case DATA_CMD_VIKING_SCAN:
-    case DATA_CMD_JABLOTRON_SCAN: break;
+    case DATA_CMD_JABLOTRON_SCAN:
+    case DATA_CMD_PARADOX_SCAN:
+    case DATA_CMD_PYRAMID_SCAN:
+    case DATA_CMD_INDALA_SCAN: break;
     default: return result(404, 0);
     }
     if (command != DATA_CMD_MF1_DARKSIDE_STEP && command != DATA_CMD_MF1_CHECK_KEYS_ON_BLOCK &&

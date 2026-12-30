@@ -9,3 +9,4 @@ bool nfcv_radio_start(void);
 void nfcv_radio_stop(void);
 void nfcv_radio_poll(void);
 bool nfcv_radio_field_present(void);
+void nfcv_radio_set_picopass(bool enabled);

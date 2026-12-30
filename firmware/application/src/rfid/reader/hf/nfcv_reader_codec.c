@@ -137,3 +137,77 @@ size_t nfcv_reader_decode_iq_checked(const uint8_t *samples, size_t count, uint8
     }
     return 0;
 }
+
+size_t nfcv_reader_decode_iq_raw(const uint8_t *samples, size_t count, bool expect_sof_only,
+        uint8_t *frame, size_t capacity, unsigned *offset) {
+    if (!samples || !offset || count > NFCV_READER_IQ_SAMPLES ||
+            count / 2 < half_sample(16) ||
+            (!expect_sof_only && (!frame || capacity < 1 || capacity > NFCV_READER_MAX_FRAME)))
+        return 0;
+    hf_iq_prepare(true);
+    float mi = 0, mq = 0;
+    for (size_t n = 0; n < count; n++) {
+        int i = samples[n] >> 4, q = samples[n] & 15;
+        mi += i < 8 ? i : i - 16;
+        mq += q < 8 ? q : q - 16;
+    }
+    mi /= count;
+    mq /= count;
+    for (unsigned direction = 0; direction < 2; direction++) {
+        float c = 1, s = 0;
+        float pair_i = 0, pair_q = 0;
+        const float dc = -0.8874134471f;
+        float ds = direction ? -0.4609743745f : 0.4609743745f;
+        hf_iq_integral_i[0] = hf_iq_integral_q[0] = 0;
+        for (size_t n = 0; n < count; n++) {
+            int ii = samples[n] >> 4, qq = samples[n] & 15;
+            float i = (ii < 8 ? ii : ii - 16) - mi;
+            float q = (qq < 8 ? qq : qq - 16) - mq;
+            pair_i += i * c + q * s;
+            pair_q += q * c - i * s;
+            if (n & 1u) {
+                unsigned k = (n + 1) / 2;
+                hf_iq_integral_i[k] = hf_iq_accumulate(hf_iq_integral_i[k - 1], pair_i * 0.5f);
+                hf_iq_integral_q[k] = hf_iq_accumulate(hf_iq_integral_q[k - 1], pair_q * 0.5f);
+                pair_i = pair_q = 0;
+            }
+            float next = c * dc - s * ds;
+            s = s * dc + c * ds;
+            c = next;
+        }
+        unsigned min_tail = expect_sof_only ? half_sample(8) : half_sample(32);
+        for (unsigned pos = 0; pos + min_tail <= count / 2; pos++) {
+            if (!pattern(pos, 0, 0x1d))
+                continue;
+            if (expect_sof_only) {
+                *offset = pos * 2;
+                return 1;
+            }
+            size_t length = 0;
+            unsigned half = 8;
+            while (length < capacity && pos + half_sample(half + 16 + 8) <= count / 2) {
+                uint8_t value = 0;
+                bool valid = true;
+                for (unsigned bit = 0; bit < 8; bit++, half += 2) {
+                    float first = power(pos, half), second = power(pos, half + 1);
+                    float high = first > second ? first : second;
+                    float low = first > second ? second : first;
+                    if (high < 0.01f || high < low * 1.5f) {
+                        valid = false;
+                        break;
+                    }
+                    if (second > first)
+                        value |= 1u << bit;
+                }
+                if (!valid)
+                    break;
+                frame[length++] = value;
+                if (length >= 1 && pattern(pos, half, 0xb8)) {
+                    *offset = pos * 2;
+                    return length;
+                }
+            }
+        }
+    }
+    return 0;
+}

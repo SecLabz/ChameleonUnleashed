@@ -124,6 +124,7 @@ int main(void) {
 #define TAG_TYPE_DESFIRE 1300
 #define TAG_TYPE_SLIX_L 1500
 #define TAG_TYPE_SLIX 1501
+#define TAG_TYPE_PICOPASS 1510
 #define TAG_TYPE_ST25TB512_AT 2000
 #define TAG_TYPE_EM410X 100
 #define TAG_TYPE_UNDEFINED 0
@@ -143,7 +144,7 @@ int main(void) {
  saved.slots[0].enabled_hf = true;
  unsigned admitted[] = {TAG_TYPE_MIFARE_Mini, TAG_TYPE_MIFARE_4096,
      TAG_TYPE_NTAG_213, TAG_TYPE_NTAG_212, TAG_TYPE_DESFIRE,
-     TAG_TYPE_SLIX_L, TAG_TYPE_SLIX, TAG_TYPE_ST25TB512_AT};
+     TAG_TYPE_SLIX_L, TAG_TYPE_SLIX, TAG_TYPE_PICOPASS, TAG_TYPE_ST25TB512_AT};
  for (unsigned i = 0; i < sizeof(admitted) / sizeof(admitted[0]); i++) {
   saved.slots[0].tag_hf = admitted[i];
   assert(tag_emulation_rf_only_safe());

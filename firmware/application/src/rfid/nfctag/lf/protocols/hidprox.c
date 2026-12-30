@@ -23,11 +23,12 @@
 #define LF_FSK2a_PWM_HI_FREQ_LOOP (6)
 #define LF_FSK2a_PWM_HI_FREQ_TOP_VALUE (8)
 
-static nrf_pwm_values_wave_form_t m_hidprox_pwm_seq_vals[HIDPROX_RAW_SIZE * 6] = {};
+_Static_assert(HIDPROX_RAW_SIZE * 6 <= LF_SHARED_PWM_SEQ_CAPACITY, "HIDPROX PWM exceeds shared buffer");
+#define m_hidprox_pwm_seq_vals lf_shared_pwm_seq_vals
 
 nrf_pwm_sequence_t m_hidprox_pwm_seq = {
-    .values.p_wave_form = m_hidprox_pwm_seq_vals,
-    .length = NRF_PWM_VALUES_LENGTH(m_hidprox_pwm_seq_vals),
+    .values.p_wave_form = lf_shared_pwm_seq_vals,
+    .length = (HIDPROX_RAW_SIZE * 6) * 4,
     .repeats = 0,
     .end_delay = 0,
 };

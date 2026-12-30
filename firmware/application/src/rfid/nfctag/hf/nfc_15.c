@@ -1,5 +1,6 @@
 #include "nfc_15.h"
 #include "nfcv_radio.h"
+#include "picopass/picopass.h"
 #include "tag_persistence.h"
 #include "fds_util.h"
 #include "rfid_main.h"
@@ -31,15 +32,28 @@ void nfc_tag_15_prepare_load(void) { loaded = false; }
 
 int nfc_tag_15_load(tag_specific_type_t type, tag_data_buffer_t *buffer) {
     loaded = false;
+    if (type == TAG_TYPE_PICOPASS) {
+        if (buffer->length < PICOPASS_IMAGE_SIZE || !picopass_session_configure(buffer->buffer)) return 0;
+        picopass_session_init();
+        nfcv_radio_set_picopass(true);
+        loaded = true;
+        return PICOPASS_IMAGE_SIZE;
+    }
     unsigned blocks = image_blocks(type);
     if (!blocks || buffer->length < NFCV_IMAGE_SIZE(blocks) ||
             !nfcv_session_configure(buffer->buffer, type == TAG_TYPE_SLIX_L)) return 0;
     nfcv_session_init();
+    nfcv_radio_set_picopass(false);
     loaded = true;
     return NFCV_IMAGE_SIZE(blocks);
 }
 
 int nfc_tag_15_save(tag_specific_type_t type, tag_data_buffer_t *buffer) {
+    if (type == TAG_TYPE_PICOPASS) {
+        if (!loaded || buffer->length < PICOPASS_IMAGE_SIZE) return 0;
+        picopass_session_save(buffer->buffer);
+        return PICOPASS_IMAGE_SIZE;
+    }
     unsigned blocks = image_blocks(type);
     if (!loaded || !blocks || buffer->length < NFCV_IMAGE_SIZE(blocks)) return 0;
     nfcv_session_save(buffer->buffer);
@@ -47,6 +61,20 @@ int nfc_tag_15_save(tag_specific_type_t type, tag_data_buffer_t *buffer) {
 }
 
 bool nfc_tag_15_factory(uint8_t slot, tag_specific_type_t type) {
+    if (type == TAG_TYPE_PICOPASS) {
+        uint8_t image[PICOPASS_IMAGE_SIZE];
+        memset(image, 0xFF, sizeof(image));
+        static const uint8_t default_csn[8]  = {0x03, 0x1F, 0xEC, 0x8A, 0xF7, 0xFF, 0x12, 0xE0};
+        static const uint8_t default_conf[8] = {0x12, 0xFF, 0xFF, 0xFF, 0x7F, 0x1F, 0xFF, 0x3C};
+        static const uint8_t default_cc[8]   = {0xFE, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+        memcpy(image + 0 * 8, default_csn, 8);
+        memcpy(image + 1 * 8, default_conf, 8);
+        memcpy(image + 2 * 8, default_cc, 8);
+        /* Blocks 3/4 (Kd/Kc) default to 0xFF..FF until loaded by the user. */
+        fds_slot_record_map_t map;
+        get_fds_map_by_slot_sense_type_for_dump(slot, TAG_SENSE_HF, &map);
+        return fds_write_sync(map.id, map.key, sizeof(image), image);
+    }
     unsigned blocks = image_blocks(type);
     if (!blocks) return false;
     uint8_t image[NFCV_IMAGE_MAX_SIZE] = {0xe0, 4, 3, 0, 3, 4, 5, 6};
@@ -104,5 +132,47 @@ uint16_t nfc_tag_15_image_command(bool write, uint16_t length, const uint8_t *da
         nfcv_session_save(output);
         *output_length = NFCV_IMAGE_SIZE(blocks);
     }
+    return STATUS_SUCCESS;
+}
+
+uint16_t nfc_tag_picopass_image_command(bool write, uint16_t length, const uint8_t *data,
+                                        uint8_t *output, uint16_t *output_length) {
+    *output_length = 0;
+    tag_slot_specific_type_t types;
+    tag_emulation_get_specific_types_by_slot(tag_emulation_get_slot(), &types);
+    if (types.tag_hf != TAG_TYPE_PICOPASS || !loaded) return STATUS_INVALID_SLOT_TYPE;
+    if (length != (write ? PICOPASS_IMAGE_SIZE : 0)) return STATUS_PAR_ERR;
+    tag_data_buffer_t *buffer = get_buffer_by_tag_type(TAG_TYPE_PICOPASS);
+    if (!buffer) return STATUS_INVALID_SLOT_TYPE;
+    if (write) {
+        if (nfcv_radio_field_present()) return STATUS_BUSY;
+        bool resume = sensing;
+        nfc_tag_15_sense_switch(false);
+        memcpy(buffer->buffer, data, PICOPASS_IMAGE_SIZE);
+        nfc_tag_15_load(TAG_TYPE_PICOPASS, buffer);
+        if (resume) nfc_tag_15_sense_switch(true);
+    } else {
+        picopass_session_save(output);
+        *output_length = PICOPASS_IMAGE_SIZE;
+    }
+    return STATUS_SUCCESS;
+}
+
+uint16_t nfc_tag_picopass_macs_command(uint16_t length, const uint8_t *data,
+                                       uint8_t *output, uint16_t *output_length) {
+    *output_length = 0;
+    if (length > 1u) return STATUS_PAR_ERR;
+    bool clear = (length == 1u && data[0] != 0u);
+    picopass_captured_mac_t macs[PICOPASS_MAX_CAPTURED_MACS];
+    unsigned count = picopass_session_get_macs(macs, PICOPASS_MAX_CAPTURED_MACS, clear);
+    output[0] = (uint8_t)count;
+    for (unsigned i = 0; i < count; i++) {
+        uint8_t *dst = output + 1u + i * 24u;
+        memcpy(dst, macs[i].csn, 8);
+        memcpy(dst + 8, macs[i].cc, 8);
+        memcpy(dst + 16, macs[i].nr, 4);
+        memcpy(dst + 20, macs[i].mac, 4);
+    }
+    *output_length = (uint16_t)(1u + count * 24u);
     return STATUS_SUCCESS;
 }

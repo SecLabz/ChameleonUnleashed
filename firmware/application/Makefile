@@ -59,6 +59,9 @@ SRC_FILES += \
   $(PROJ_DIR)/rfid/nfctag/lf/utils/diphase.c \
   $(PROJ_DIR)/rfid/nfctag/lf/protocols/wiegand.c \
   $(PROJ_DIR)/rfid/nfctag/lf/protocols/idteck.c \
+  $(PROJ_DIR)/rfid/nfctag/lf/protocols/indala.c \
+  $(PROJ_DIR)/rfid/nfctag/lf/protocols/paradox.c \
+  $(PROJ_DIR)/rfid/nfctag/lf/protocols/pyramid.c \
   $(PROJ_DIR)/utils/dataframe.c \
   $(PROJ_DIR)/utils/delayed_reset.c \
   $(PROJ_DIR)/utils/fds_util.c \
@@ -390,6 +393,10 @@ SRC_FILES +=\
   $(PROJ_DIR)/rfid/reader/hf/st25tb_tearoff.c \
   $(PROJ_DIR)/rfid/reader/hf/nfcv_reader_codec.c \
   $(PROJ_DIR)/rfid/reader/hf/nfcv_reader.c \
+  $(PROJ_DIR)/rfid/reader/hf/picopass_reader.c \
+  $(PROJ_DIR)/rfid/picopass/picopass_crc.c \
+  $(PROJ_DIR)/rfid/picopass/picopass_cipher.c \
+  $(PROJ_DIR)/rfid/picopass/picopass_session.c \
   $(PROJ_DIR)/rfid/reader/hf/rc522.c \
   $(PROJ_DIR)/rfid/iso15693/memory.c \
   $(PROJ_DIR)/rfid/nfctag/hf/nfcv_radio.c \
@@ -415,6 +422,10 @@ SRC_FILES +=\
   $(PROJ_DIR)/rfid/reader/lf/lf_ioprox_data.c \
   $(PROJ_DIR)/rfid/reader/lf/lf_viking_data.c \
   $(PROJ_DIR)/rfid/reader/lf/lf_jablotron_data.c \
+  $(PROJ_DIR)/rfid/reader/lf/lf_paradox_data.c \
+  $(PROJ_DIR)/rfid/reader/lf/lf_pyramid_data.c \
+  $(PROJ_DIR)/rfid/reader/lf/lf_indala_data.c \
+  $(PROJ_DIR)/rfid/reader/lf/lf_indala_psk.c \
 
 INC_FOLDERS +=\
   ${PROJ_DIR}/rfid/reader/ \

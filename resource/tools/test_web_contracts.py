@@ -48,8 +48,8 @@ class WebContracts(unittest.TestCase):
     def test_bounded_lf_commands(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory=Path(tmp)
-            (directory/'lf_reader_data.h').write_text('#include <stdbool.h>\n#include <stdint.h>\nbool em410x_read(uint8_t *,uint32_t);\nbool hidprox_read(uint8_t *,uint8_t,uint32_t);\nbool ioprox_read(uint8_t *,uint8_t,uint32_t);\nbool pac_read(uint8_t *,uint32_t);\nbool viking_read(uint8_t *,uint32_t);\nbool jablotron_read(uint8_t *,uint32_t);\n')
-            (directory/'lf_tag_em.h').write_text('#include "tag_base_type.h"\n#define DEVICE_MODE_READER 1\nint get_device_mode(void);\n#define LF_EM410X_TAG_ID_SIZE 5\n#define LF_EM410X_ELECTRA_TAG_ID_SIZE 13\n#define LF_PAC_TAG_ID_SIZE 8\n#define LF_VIKING_TAG_ID_SIZE 4\n#define LF_JABLOTRON_TAG_ID_SIZE 5\n')
+            (directory/'lf_reader_data.h').write_text('#include <stdbool.h>\n#include <stdint.h>\nbool em410x_read(uint8_t *,uint32_t);\nbool hidprox_read(uint8_t *,uint8_t,uint32_t);\nbool ioprox_read(uint8_t *,uint8_t,uint32_t);\nbool pac_read(uint8_t *,uint32_t);\nbool viking_read(uint8_t *,uint32_t);\nbool jablotron_read(uint8_t *,uint32_t);\nbool paradox_read(uint8_t *,uint32_t);\nbool pyramid_read(uint8_t *,uint32_t);\nbool indala_read(uint8_t *,uint32_t);\n')
+            (directory/'lf_tag_em.h').write_text('#include "tag_base_type.h"\n#define DEVICE_MODE_READER 1\nint get_device_mode(void);\n#define LF_EM410X_TAG_ID_SIZE 5\n#define LF_EM410X_ELECTRA_TAG_ID_SIZE 13\n#define LF_PAC_TAG_ID_SIZE 8\n#define LF_VIKING_TAG_ID_SIZE 4\n#define LF_JABLOTRON_TAG_ID_SIZE 5\n#define LF_PARADOX_TAG_ID_SIZE 6\n#define LF_PYRAMID_TAG_ID_SIZE 16\n#define LF_INDALA_TAG_ID_SIZE 8\n')
             (directory/'lf_t55xx.h').write_text('#include <stddef.h>\n#include <stdint.h>\nuint16_t lf_t55xx_command(const uint8_t *,size_t,uint8_t *,uint16_t *);\n')
             binary=directory/'lf'
             subprocess.run(['cc','-std=c11','-Wall','-Werror','-fsanitize=address,undefined',

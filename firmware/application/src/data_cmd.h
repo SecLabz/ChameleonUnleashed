@@ -123,9 +123,15 @@
 #define DATA_CMD_SLIX_PRIVACY_SCAN              (2312)
 #define DATA_CMD_HF15_WRITE_BLOCK               (2313)
 #define DATA_CMD_HF15_RAW                       (2314)
+#define DATA_CMD_PICOPASS_SCAN                  (2320)
+#define DATA_CMD_PICOPASS_DUMP                  (2321)
+#define DATA_CMD_PICOPASS_RAW                   (2322)
 
 #define DATA_CMD_HF15_GET_IMAGE                 (4300)
 #define DATA_CMD_HF15_SET_IMAGE                 (4301)
+#define DATA_CMD_PICOPASS_GET_IMAGE             (4330)
+#define DATA_CMD_PICOPASS_SET_IMAGE             (4331)
+#define DATA_CMD_PICOPASS_GET_MACS              (4332)
 
 #define DATA_CMD_HF14A_GET_CONFIG               (2200)
 #define DATA_CMD_HF14A_SET_CONFIG               (2201)
@@ -162,6 +168,11 @@
 #define DATA_CMD_IDTECK_WRITE_TO_T55XX          (3018)
 #define DATA_CMD_JABLOTRON_SCAN                 (3019)
 #define DATA_CMD_JABLOTRON_WRITE_TO_T55XX       (3020)
+#define DATA_CMD_PYRAMID_SCAN                   (3021)
+#define DATA_CMD_PARADOX_SCAN                   (3022)
+#define DATA_CMD_PARADOX_WRITE_TO_T55XX         (3023)
+#define DATA_CMD_INDALA_SCAN                    (3026)
+#define DATA_CMD_INDALA_WRITE_TO_T55XX          (3027)
 
 //
 // ******************************************************************
@@ -253,6 +264,12 @@
 #define DATA_CMD_JABLOTRON_GET_EMU_ID           (5011)
 #define DATA_CMD_IDTECK_SET_EMU_ID              (5012)
 #define DATA_CMD_IDTECK_GET_EMU_ID              (5013)
+#define DATA_CMD_PARADOX_SET_EMU_ID             (5014)
+#define DATA_CMD_PARADOX_GET_EMU_ID             (5015)
+#define DATA_CMD_INDALA_SET_EMU_ID              (5016)
+#define DATA_CMD_INDALA_GET_EMU_ID              (5017)
+#define DATA_CMD_PYRAMID_SET_EMU_ID             (5018)
+#define DATA_CMD_PYRAMID_GET_EMU_ID             (5019)
 
 #define DATA_CMD_EM4X05_SCAN                    (3030)
 #define DATA_CMD_EM4X05_READSNIFF               (3032)

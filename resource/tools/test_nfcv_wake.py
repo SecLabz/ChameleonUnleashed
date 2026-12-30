@@ -149,7 +149,7 @@ int main(void) {
 static struct { uint32_t CYCCNT; } dwt;
 static struct { uint32_t NFCTAGSTATE, FIELDPRESENT; } nfct;
 #define NRF_NFCT (&nfct)
-static bool enabled = true, transient_loss;
+static bool enabled = true, transient_loss, picopass_mode, tx_sof_only;
 static uint32_t restore_field_at;
 static void *tick(void) {
     dwt.CYCCNT += 640;
@@ -169,6 +169,7 @@ static uint32_t rf_timeslot_deadline(void) { return 1500000u * 64u; }
 static void activate(void) { nfct.NFCTAGSTATE = 3; }
 static void sense(void) { senses++; }
 static void nfcv_session_field_lost(void) { resets++; }
+static void picopass_session_field_lost(void) { resets++; }
 static uint32_t __get_PRIMASK(void) { return 0; }
 static void __disable_irq(void) {}
 static void __set_PRIMASK(uint32_t saved) { assert(saved == 0); }
@@ -180,6 +181,7 @@ static bool receive_frame_or_slot(void) {
     return false;
 }
 static bool nfcv_session_handle(void *f, void *r) { (void)f; (void)r; assert(0); return false; }
+static bool picopass_session_handle(void *f, void *r, bool *s) { (void)f; (void)r; (void)s; assert(0); return false; }
 static bool nfcv_session_next_slot(void *r) { (void)r; assert(0); return false; }
 static void send_response(void) { assert(0); }
 static bool usb_work_pending(void) { return false; }
@@ -221,7 +223,7 @@ static struct {
 } nfct = {3, 1};
 #define DWT (&dwt)
 #define NRF_NFCT (&nfct)
-static bool enabled = true;
+static bool enabled = true, picopass_mode, tx_sof_only;
 static uint32_t window_end;
 static uint32_t last_field_cycles;
 static uint32_t sense_started_cycles;
@@ -249,6 +251,10 @@ static void nfcv_session_field_lost(void) {
     assert(0);
 }
 
+static void picopass_session_field_lost(void) {
+    assert(0);
+}
+
 static uint32_t __get_PRIMASK(void) {
     return irq;
 }
@@ -270,6 +276,12 @@ static bool receive_frame_or_slot(void) {
 static bool nfcv_session_handle(void *f, void *r) {
     assert(irq && f == &frame && r == &response);
     return true;
+}
+
+static bool picopass_session_handle(void *f, void *r, bool *s) {
+    (void)f; (void)r; (void)s;
+    assert(0);
+    return false;
 }
 
 static bool nfcv_session_next_slot(void *r) {

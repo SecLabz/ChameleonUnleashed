@@ -52,6 +52,18 @@ bool jablotron_read(uint8_t *data, uint32_t timeout_ms) {
     return scan(data, timeout_ms, 5);
 }
 
+bool paradox_read(uint8_t *data, uint32_t timeout_ms) {
+    return scan(data, timeout_ms, 6);
+}
+
+bool pyramid_read(uint8_t *data, uint32_t timeout_ms) {
+    return scan(data, timeout_ms, 16);
+}
+
+bool indala_read(uint8_t *data, uint32_t timeout_ms) {
+    return scan(data, timeout_ms, 8);
+}
+
 uint16_t lf_t55xx_command(const uint8_t *request, size_t size, uint8_t *output, uint16_t *length) {
     assert(size == 7 && request[0] == 1);
     calls++;
@@ -64,9 +76,9 @@ int main(void) {
     uint8_t output[16];
     uint8_t hint = 0;
     uint16_t length = 999;
-    const unsigned commands[] = {3000, 3002, 3010, 3014, 3004, 3019};
-    const unsigned sizes[] = {7, 16, 16, 8, 4, 5};
-    for (unsigned i = 0; i < 6; i++) {
+    const unsigned commands[] = {3000, 3002, 3010, 3014, 3004, 3019, 3022, 3021, 3026};
+    const unsigned sizes[] = {7, 16, 16, 8, 4, 5, 6, 16, 8};
+    for (unsigned i = 0; i < 9; i++) {
         unsigned input = i == 1 || i == 2;
         assert(web_lf_command(commands[i], input, &hint, output, &length) == STATUS_LF_TAG_OK);
         assert(length == sizes[i]);

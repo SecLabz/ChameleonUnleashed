@@ -11,6 +11,7 @@
 #define NFCV_SLIX_L_BLOCKS 8u
 #define NFCV_SLIX_BLOCKS 32u
 #define NFCV_IMAGE_SIZE(blocks) (16u + (blocks) * 4u)
+#define PICOPASS_IMAGE_SIZE 256u
 #define NRF_LOG_INFO(...) ((void)0)
 #define NRF_LOG_ERROR(...) ((void)0)
 enum { DEVICE_MODE_READER, DEVICE_MODE_TAG };
